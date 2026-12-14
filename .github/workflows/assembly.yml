@@ -137,7 +137,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       truck_tag: ${{ steps.tag_step.outputs.truck_tag }}
-      lines: ${{ steps.<step id>.outputs.lines }}
+      lines: ${{ steps.tag_step.outputs.lines }}
 
     steps:
       - name: Print assembly plant
