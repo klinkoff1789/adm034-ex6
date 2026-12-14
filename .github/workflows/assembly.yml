@@ -118,6 +118,7 @@ jobs:
         id: tag_step
         run: echo "motorbike_tag=motorbike-build-${{ github.run_number }}" >> $GITHUB_OUTPUT
 
+
       - name: Print build tag
         run: |
           echo "Motorbike build tag: ${{ steps.tag_step.outputs.motorbike_tag }}"
@@ -136,6 +137,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       truck_tag: ${{ steps.tag_step.outputs.truck_tag }}
+      lines: ${{ steps.<step id>.outputs.lines }}
+
     steps:
       - name: Print assembly plant
         run: |
@@ -158,7 +161,12 @@ jobs:
 
       - name: Generate build tag
         id: tag_step
-        run: echo "truck_tag=truck-build-${{ github.run_number }}" >> $GITHUB_OUTPUT
+        run: |
+          echo "truck_tag=truck-build-${{ github.run_number }}" >> $GITHUB_OUTPUT
+          echo "lines=$(wc -l < build/truck.txt)" >> $GITHUB_OUTPUT
+          echo "finished=$(date -u +%H:%M:%S)" >> $GITHUB_OUTPUT
+          ${{ needs.build_truck.outputs.lines || 'missing' }}
+          echo "Commit: ${GITHUB_SHA::7}, started by ${{ github.actor }}"
 
       - name: Print build tag
         run: |
