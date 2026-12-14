@@ -166,8 +166,6 @@ jobs:
           echo "truck_tag=truck-build-${{ github.run_number }}" >> $GITHUB_OUTPUT
           echo "lines=$(wc -l < build/truck.txt)" >> $GITHUB_OUTPUT
           echo "finished=$(date -u +%H:%M:%S)" >> $GITHUB_OUTPUT
-          ${{ needs.build_truck.outputs.lines || 'missing' }}
-          echo "Commit: ${GITHUB_SHA::7}, started by ${{ github.actor }}"
 
       - name: Print build tag
         run: |
@@ -244,6 +242,11 @@ jobs:
       - name: Print truck tag from build job
         run: |
           echo "Testing build: ${{ needs.build_truck.outputs.truck_tag }}"
+
+      - name: Print truck passport
+        run: |
+          ${{ needs.build_truck.outputs.lines || 'missing' }}
+          echo "Commit: ${GITHUB_SHA::7}, started by ${{ github.actor }}"
 
   test_all:
     needs: [build_car, build_motorbike, build_truck]
