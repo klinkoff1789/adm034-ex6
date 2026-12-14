@@ -91,6 +91,8 @@ jobs:
   build_motorbike:
     needs: start
     runs-on: ubuntu-latest
+    outputs:
+        motorbike_tag: ${{ steps.tag_step.outputs.motorbike_tag }}
     steps:
       - name: Print assembly plant
         run: |
@@ -112,6 +114,14 @@ jobs:
       - name: Create invoice
         run: echo "Invoice for motorbike" > build/invoice_motorbike.txt
 
+      - name: Generate build tag
+        id: tag_step
+        run: echo "motorbike_tag=motorbike-build-${{ github.run_number }}" >> $GITHUB_OUTPUT
+
+      - name: Print build tag
+        run: |
+          echo "Motorbike build tag: ${{ steps.tag_step.outputs.motorbike_tag }}"
+
       - name: Upload motorbike artifact
         uses: actions/upload-artifact@v6
         with:
@@ -124,6 +134,8 @@ jobs:
   build_truck:
     needs: start
     runs-on: ubuntu-latest
+    outputs:
+      truck_tag: ${{ steps.tag_step.outputs.truck_tag }}
     steps:
       - name: Print assembly plant
         run: |
@@ -143,6 +155,14 @@ jobs:
 
       - name: Create invoice
         run: echo "Invoice for truck" > build/invoice_truck.txt
+
+      - name: Generate build tag
+        id: tag_step
+        run: echo "truck_tag=truck-build-${{ github.run_number }}" >> $GITHUB_OUTPUT
+
+      - name: Print build tag
+        run: |
+          echo "Truck build tag: ${{ steps.tag_step.outputs.truck_tag }}"
 
       - name: Upload truck artifact
         uses: actions/upload-artifact@v6
@@ -191,6 +211,10 @@ jobs:
           grep "motorbike" build/spare_parts_motorbike.txt
           echo "Motorbike tests passed!"
 
+      - name: Print motorbike tag from build job
+        run: |
+          echo "Testing build: ${{ needs.build_motorbike.outputs.motorbike_tag }}"
+
   test_truck:
     needs: build_truck
     runs-on: ubuntu-latest
@@ -207,6 +231,10 @@ jobs:
           grep "Cargo Bed" build/truck.txt
           grep "truck" build/spare_parts_truck.txt
           echo "Truck tests passed!"
+
+      - name: Print truck tag from build job
+        run: |
+          echo "Testing build: ${{ needs.build_truck.outputs.truck_tag }}"
 
   test_all:
     needs: [build_car, build_motorbike, build_truck]
@@ -229,7 +257,7 @@ jobs:
           echo "All vehicles assembled and invoices correctly excluded!"
 
   quality_report:
-    needs: [test_car, test_motorbike, test_truck, build_car]
+    needs: [test_car, test_motorbike, test_truck, build_car, build_motorbike, build_truck]
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
@@ -247,8 +275,8 @@ jobs:
           echo "| Vehicle | File | Status | Build Tag |" >> $GITHUB_STEP_SUMMARY
           echo "|---------|------|--------|-----------|" >> $GITHUB_STEP_SUMMARY
           echo "| Car | car.txt | ✅ Present | ${{ needs.build_car.outputs.car_tag }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Motorbike | motorbike.txt | ✅ Present | - |" >> $GITHUB_STEP_SUMMARY
-          echo "| Truck | truck.txt | ✅ Present | - |" >> $GITHUB_STEP_SUMMARY
+          echo "| Motorbike | motorbike.txt | ✅ Present | ${{ needs.build_motorbike.outputs.motorbike_tag }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Truck | truck.txt | ✅ Present | ${{ needs.build_truck.outputs.truck_tag }} |" >> $GITHUB_STEP_SUMMARY
 
       - name: Print run metadata
         run: |
