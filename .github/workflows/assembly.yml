@@ -138,6 +138,7 @@ jobs:
     outputs:
       truck_tag: ${{ steps.tag_step.outputs.truck_tag }}
       lines: ${{ steps.tag_step.outputs.lines }}
+      finished: ${{ steps.tag_step.outputs.finished }}
 
     steps:
       - name: Print assembly plant
