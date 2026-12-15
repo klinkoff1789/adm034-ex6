@@ -88,6 +88,24 @@ jobs:
       - name: Echo it
         run: echo "FOO is [$FOO]"
 
+      - name: Generate lines for car
+        id: lines
+        run: |
+            echo "lines=$(wc -l < build/car.txt)" >> $GITHUB_OUTPUT
+
+      - name: Print car build lines
+        run: |
+          echo "Car build lines: ${{ steps.tag_step.outputs.lines }}"
+
+      - name: Get car build finished time
+        id: finished
+        run: |
+            echo "finished=$(date -u +%H:%M:%S)" >> $GITHUB_OUTPUT
+
+      - name: Print car build lines
+        run: |
+          echo "Car build finished at: ${{ steps.tag_step.outputs.finished }}"
+
   build_motorbike:
     needs: start
     runs-on: ubuntu-latest
@@ -117,7 +135,6 @@ jobs:
       - name: Generate build tag
         id: tag_step
         run: echo "motorbike_tag=motorbike-build-${{ github.run_number }}" >> $GITHUB_OUTPUT
-
 
       - name: Print build tag
         run: |
@@ -200,6 +217,10 @@ jobs:
       - name: Print car tag from build job
         run: |
           echo "Testing build: ${{ needs.build_car.outputs.car_tag }}"
+
+      - name: Print car passport from build job
+        run: |
+          echo "CAR OUTPUT LINES: ${{ needs.build_car.outputs.lines }}"
 
   test_motorbike:
     needs: build_motorbike
@@ -292,6 +313,26 @@ jobs:
           echo "Triggered by: ${{ github.actor }}"
           echo "Branch: ${{ github.ref_name }}"
           echo "Event: ${{ github.event_name }}"
+
+  passport:
+    needs: [test_car, test_motorbike, test_truck, build_car, build_motorbike, build_truck]
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v7
+        with:
+          merge-multiple: true
+          path: build/
+
+      - name: Write quality report summary
+        run: |
+          echo "## Passport Summary" >> $GITHUB_STEP_SUMMARY
+          echo "echo "Commit: ${GITHUB_SHA::7}, started by ${{ github.actor }}"" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Vehicle | Tag | Lines | Finished " >> $GITHUB_STEP_SUMMARY
+          echo "|---------|------|--------|-----------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Car | ${{ needs.build_car.outputs.car_tag }} | ${{ needs.build_car.outputs.lines || 'missing' }} | ${{ needs.build_car.outputs.finished }} " >> $GITHUB_STEP_SUMMARY
 
   deploy_car:
     needs: test_car
